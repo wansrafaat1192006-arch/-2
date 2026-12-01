@@ -97,7 +97,7 @@ jobs:
               if path.name == "build.gradle" and "dependencies {" in content and "org.apache.poi:poi-scratchpad" not in content:
                   content = content.replace(
                       "dependencies {",
-                      "dependencies {\\n    implementation 'org.apache.poi:poi-scratchpad:5.2.5'",
+                      "dependencies {\n    implementation 'org.apache.poi:poi-scratchpad:5.2.5'",
                       1
                   )
                   path.write_text(content)
@@ -113,7 +113,7 @@ jobs:
           existing = props.read_text() if props.exists() else ""
           lines = [line for line in existing.splitlines() if not line.startswith("org.gradle.jvmargs=")]
           lines.append("org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8")
-          props.write_text("\\n".join(lines) + "\\n")
+          props.write_text("\n".join(lines) + "\n")
           print(f"Configured Gradle memory in {props}")
           PY
 
