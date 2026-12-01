@@ -1,0 +1,50 @@
+name: Build DocReader APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract DocReader project
+        run: |
+          mkdir -p extracted_project
+          if [ -f "DocReader-android.zip" ]; then
+            unzip -q DocReader-android.zip -d extracted_project
+          elif [ -f "DocReader-android-v2.zip" ]; then
+            unzip -q DocReader-android-v2.zip -d extracted_project
+          else
+            echo "Zip file not found!"
+            exit 1
+          fi
+
+      - name: Build Debug APK
+        run: |
+          cd extracted_project
+          gradle assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: extracted_project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
