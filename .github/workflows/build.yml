@@ -70,8 +70,21 @@ jobs:
 
       - name: Fix minimum Android API for PDF dependencies
         run: |
-          find extracted_project -type f \\( -name "*.gradle" -o -name "*.gradle.kts" \\) -print0 | xargs -0 sed -i -E 's/minSdkVersion[[:space:]]+24/minSdkVersion 26/g; s/minSdk[[:space:]]*=[[:space:]]*24/minSdk = 26/g; s/minSdk[[:space:]]+24/minSdk 26/g'
-          echo "Configured minimum SDK:"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          for path in Path("extracted_project").rglob("*"):
+              if path.is_file() and path.name.endswith((".gradle", ".gradle.kts")):
+                  text = path.read_text()
+                  text = re.sub(r"(?m)(minSdkVersion\\s+)24\\b", r"\\g<1>26", text)
+                  text = re.sub(r"(?m)(minSdk\\s*=\\s*)24\\b", r"\\g<1>26", text)
+                  text = re.sub(r"(?m)(minSdk\\s+)24\\b", r"\\g<1>26", text)
+                  path.write_text(text)
+                  print(f"Checked minimum SDK in: {path}")
+
+          print("Configured minimum SDK to 26 where it was set to 24.")
+          PY
           grep -R -E "minSdk(Version)?[[:space:]]*=?[[:space:]]*26" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
 
       - name: Build Debug APK
