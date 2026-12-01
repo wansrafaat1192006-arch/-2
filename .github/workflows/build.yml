@@ -268,6 +268,93 @@ jobs:
           print("W*S visual refresh applied; existing IDs and click handlers preserved.")
           PY
 
+      - name: Apply modern Material-style home screen
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = next(Path("extracted_project").rglob("AndroidManifest.xml"))
+          main = manifest.parents[2] / "src" / "main"
+          layout = main / "res" / "layout" / "activity_main.xml"
+          ns = "http://schemas.android.com/apk/res/android"
+          appns = "http://schemas.android.com/apk/res-auto"
+          ET.register_namespace("android", ns)
+          ET.register_namespace("app", appns)
+          A = "{%s}" % ns
+          APP = "{%s}" % appns
+
+          tree = ET.parse(layout)
+          root = tree.getroot()
+          root.set(A + "background", "@drawable/ws_app_background")
+          column = next((n for n in root if n.tag.endswith("LinearLayout")), None)
+          if column is None:
+              raise SystemExit("Home screen column not found")
+          toolbar = next((n for n in column if n.tag.endswith("MaterialToolbar")), None)
+          if toolbar is not None:
+              toolbar.set(A + "background", "@drawable/ws_header_gradient")
+              toolbar.set(A + "elevation", "0dp")
+              toolbar.set(APP + "titleTextAppearance", "@style/TextAppearance.Material3.TitleLarge")
+              toolbar.set(A + "paddingStart", "8dp")
+              toolbar.set(A + "paddingEnd", "8dp")
+
+          # Add a compact hero intro directly below the toolbar, without changing
+          # existing view IDs or app interactions.
+          if not any(n.get(A + "tag") == "ws_home_intro" for n in column):
+              hero = ET.Element("LinearLayout", {
+                  A + "orientation":"vertical", A + "layout_width":"match_parent",
+                  A + "layout_height":"wrap_content", A + "paddingStart":"20dp",
+                  A + "paddingEnd":"20dp", A + "paddingTop":"16dp",
+                  A + "paddingBottom":"6dp", A + "tag":"ws_home_intro"
+              })
+              heading = ET.SubElement(hero, "TextView", {
+                  A + "layout_width":"match_parent", A + "layout_height":"wrap_content",
+                  A + "text":"Your documents, in one place",
+                  A + "textColor":"#FF172033", A + "textSize":"23sp",
+                  A + "fontFamily":"sans", A + "textStyle":"bold"
+              })
+              sub = ET.SubElement(hero, "TextView", {
+                  A + "layout_width":"match_parent", A + "layout_height":"wrap_content",
+                  A + "layout_marginTop":"4dp",
+                  A + "text":"Find, open and organize your files",
+                  A + "textColor":"#FF64748B", A + "textSize":"14sp"
+              })
+              column.insert(1 if toolbar is not None else 0, hero)
+
+          for node in column.iter():
+              tag = node.tag.split("}")[-1]
+              if tag == "MaterialCardView":
+                  node.set(APP + "cardCornerRadius", "20dp")
+                  node.set(APP + "cardElevation", "1dp")
+                  node.set(APP + "strokeColor", "#FFE5EAF2")
+                  node.set(APP + "strokeWidth", "1dp")
+              elif tag == "HorizontalScrollView":
+                  node.set(A + "paddingTop", "4dp")
+                  node.set(A + "paddingBottom", "10dp")
+              elif tag == "RecyclerView":
+                  node.set(A + "paddingTop", "6dp")
+                  node.set(A + "clipToPadding", "false")
+              elif tag == "BottomNavigationView":
+                  node.set(A + "elevation", "8dp")
+                  node.set(APP + "labelVisibilityMode", "labeled")
+                  node.set(APP + "itemRippleColor", "#332563EB")
+
+          # Update document rows to a softer, spacious, rounded Material surface.
+          item = main / "res" / "layout" / "item_document.xml"
+          if item.exists():
+              itree = ET.parse(item)
+              iroot = itree.getroot()
+              iroot.set(APP + "cardCornerRadius", "18dp")
+              iroot.set(APP + "cardElevation", "1dp")
+              iroot.set(APP + "strokeColor", "#FFE6EAF0")
+              iroot.set(APP + "strokeWidth", "1dp")
+              iroot.set(A + "layout_marginBottom", "9dp")
+              itree.write(item, encoding="utf-8", xml_declaration=True)
+
+          tree.write(layout, encoding="utf-8", xml_declaration=True)
+          print("Modern home screen styling added; all original IDs preserved.")
+          PY
+
       - name: Build Debug APK
         run: |
           cd extracted_project
