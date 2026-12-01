@@ -68,6 +68,12 @@ jobs:
           XML
           echo "Launcher icon resource created at $RES_DIR/drawable/ic_docreader.xml"
 
+      - name: Fix minimum Android API for PDF dependencies
+        run: |
+          find extracted_project -type f \\( -name "*.gradle" -o -name "*.gradle.kts" \\) -print0 | xargs -0 sed -i -E 's/minSdkVersion[[:space:]]+24/minSdkVersion 26/g; s/minSdk[[:space:]]*=[[:space:]]*24/minSdk = 26/g; s/minSdk[[:space:]]+24/minSdk 26/g'
+          echo "Configured minimum SDK:"
+          grep -R -E "minSdk(Version)?[[:space:]]*=?[[:space:]]*26" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
+
       - name: Build Debug APK
         run: |
           cd extracted_project
