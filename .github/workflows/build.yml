@@ -77,9 +77,9 @@ jobs:
           for path in Path("extracted_project").rglob("*"):
               if path.is_file() and path.name.endswith((".gradle", ".gradle.kts")):
                   text = path.read_text()
-                  text = re.sub(r"(?m)(minSdkVersion\\s+)24\\b", r"\\g<1>26", text)
-                  text = re.sub(r"(?m)(minSdk\\s*=\\s*)24\\b", r"\\g<1>26", text)
-                  text = re.sub(r"(?m)(minSdk\\s+)24\\b", r"\\g<1>26", text)
+                  text = re.sub(r"(?m)(minSdkVersion\s+)24\b", r"\g<1>26", text)
+                  text = re.sub(r"(?m)(minSdk\s*=\s*)24\b", r"\g<1>26", text)
+                  text = re.sub(r"(?m)(minSdk\s+)24\b", r"\g<1>26", text)
                   path.write_text(text)
                   print(f"Checked minimum SDK in: {path}")
 
