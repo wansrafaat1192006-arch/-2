@@ -10,6 +10,10 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.9"}
-      - run: unzip -q DocReader-Android.zip && cd DocReader && gradle assembleDebug
+          - run: |
+          unzip -q DocReader-Android.zip
+          cd DocReader
+          printf "android.useAndroidX=true\nandroid.nonTransitiveRClass=true\norg.gradle.jvmargs=-Xmx3g\n" > gradle.properties
+          gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: {name: apk, path: "DocReader/app/build/outputs/apk/debug/*.apk"}
