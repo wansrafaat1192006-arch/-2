@@ -113,24 +113,25 @@ jobs:
                   print(p.read_text())
           PY
 
-      - name: Fix minimum Android API for PDF dependencies
+      - name: Set Android 10+ compatibility
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
+          # Android 10 is API 29. Keep the app installable on Android 10 and newer.
           for path in Path("extracted_project").rglob("*"):
               if path.is_file() and path.name.endswith((".gradle", ".gradle.kts")):
                   text = path.read_text()
-                  text = re.sub(r"(?m)(minSdkVersion\s+)24\b", r"\g<1>26", text)
-                  text = re.sub(r"(?m)(minSdk\s*=\s*)24\b", r"\g<1>26", text)
-                  text = re.sub(r"(?m)(minSdk\s+)24\b", r"\g<1>26", text)
+                  text = re.sub(r"(?m)(minSdkVersion\s+)\d+\b", r"\g<1>29", text)
+                  text = re.sub(r"(?m)(minSdk\s*=\s*)\d+\b", r"\g<1>29", text)
+                  text = re.sub(r"(?m)(minSdk\s+)\d+\b", r"\g<1>29", text)
                   path.write_text(text)
-                  print(f"Checked minimum SDK in: {path}")
+                  print(f"Set Android 10+ minimum SDK in: {path}")
 
-          print("Configured minimum SDK to 26 where it was set to 24.")
+          print("Minimum supported Android version: Android 10 (API 29).")
           PY
-          grep -R -E "minSdk(Version)?[[:space:]]*=?[[:space:]]*26" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
+          grep -R -E "minSdk(Version)?[[:space:]]*=?[[:space:]]*29" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
 
       - name: Add missing Word DOC support and increase build memory
         run: |
