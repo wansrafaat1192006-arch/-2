@@ -37,6 +37,12 @@ jobs:
             exit 1
           fi
 
+      - name: Replace unavailable PDF library
+        run: |
+          find extracted_project -type f \( -name "*.gradle" -o -name "*.gradle.kts" \) -print0 | xargs -0 sed -i 's/com.github.barteksc:android-pdf-viewer:3.2.0-beta.1/com.github.mhiew:android-pdf-viewer:3.2.0-beta.3/g'
+          echo "Updated PDF viewer dependency:"
+          grep -R "android-pdf-viewer" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
+
       - name: Build Debug APK
         run: |
           cd extracted_project
@@ -55,4 +61,3 @@ jobs:
           name: app-debug-apk
           path: extracted_project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          
