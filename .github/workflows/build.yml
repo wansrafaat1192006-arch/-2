@@ -91,6 +91,28 @@ jobs:
                   print(p)
           PY
 
+      - name: Print UI source for modernization
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          base = Path("extracted_project/app/src/main")
+          files = [
+              "java/com/docreader/app/MainActivity.java",
+              "java/com/docreader/app/DocumentAdapter.java",
+              "java/com/docreader/app/DocumentItem.java",
+              "res/layout/activity_main.xml",
+              "res/layout/item_document.xml",
+              "res/values/colors.xml",
+              "res/values/themes.xml",
+              "res/values/strings.xml",
+          ]
+          for name in files:
+              p = base / name
+              if p.exists():
+                  print("\\n===== FILE: " + name + " =====")
+                  print(p.read_text())
+          PY
+
       - name: Fix minimum Android API for PDF dependencies
         run: |
           python3 - <<'PY'
