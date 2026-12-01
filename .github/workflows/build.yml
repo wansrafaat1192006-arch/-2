@@ -87,6 +87,36 @@ jobs:
           PY
           grep -R -E "minSdk(Version)?[[:space:]]*=?[[:space:]]*26" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
 
+      - name: Add missing Word DOC support and increase build memory
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for path in Path("extracted_project").rglob("*.gradle"):
+              content = path.read_text()
+              if path.name == "build.gradle" and "dependencies {" in content and "org.apache.poi:poi-scratchpad" not in content:
+                  content = content.replace(
+                      "dependencies {",
+                      "dependencies {\\n    implementation 'org.apache.poi:poi-scratchpad:5.2.5'",
+                      1
+                  )
+                  path.write_text(content)
+                  print(f"Added POI scratchpad dependency to {path}")
+
+          roots = list(Path("extracted_project").rglob("gradlew"))
+          if roots:
+              root = roots[0].parent
+          else:
+              settings = list(Path("extracted_project").rglob("settings.gradle"))
+              root = settings[0].parent if settings else Path("extracted_project")
+          props = root / "gradle.properties"
+          existing = props.read_text() if props.exists() else ""
+          lines = [line for line in existing.splitlines() if not line.startswith("org.gradle.jvmargs=")]
+          lines.append("org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8")
+          props.write_text("\\n".join(lines) + "\\n")
+          print(f"Configured Gradle memory in {props}")
+          PY
+
       - name: Build Debug APK
         run: |
           cd extracted_project
