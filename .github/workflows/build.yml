@@ -68,6 +68,29 @@ jobs:
           XML
           echo "Launcher icon resource created at $RES_DIR/drawable/ic_docreader.xml"
 
+      - name: Set app display name and inspect UI files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifests = list(Path("extracted_project").rglob("AndroidManifest.xml"))
+          if not manifests:
+              raise SystemExit("AndroidManifest.xml not found")
+          manifest = manifests[0]
+          text = manifest.read_text()
+          if re.search(r'android:label="[^"]*"', text):
+              text = re.sub(r'android:label="[^"]*"', 'android:label="W*S"', text, count=1)
+          else:
+              text = re.sub(r'(<application\\b)', r'\\1 android:label="W*S"', text, count=1)
+          manifest.write_text(text)
+          print("App display name set to W*S")
+          app_dir = manifest.parents[2]
+          print("App source/layout files:")
+          for p in sorted(app_dir.rglob("*")):
+              if p.is_file() and (p.suffix in (".java", ".kt", ".xml")) and ("build" not in p.parts):
+                  print(p)
+          PY
+
       - name: Fix minimum Android API for PDF dependencies
         run: |
           python3 - <<'PY'
