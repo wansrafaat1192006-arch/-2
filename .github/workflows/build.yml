@@ -81,7 +81,7 @@ jobs:
           if re.search(r'android:label="[^"]*"', text):
               text = re.sub(r'android:label="[^"]*"', 'android:label="W*S"', text, count=1)
           else:
-              text = re.sub(r'(<application\\b)', r'\\1 android:label="W*S"', text, count=1)
+              text = text.replace("<application", '<application android:label="W*S"', 1)
           manifest.write_text(text)
           print("App display name set to W*S")
           app_dir = manifest.parents[2]
