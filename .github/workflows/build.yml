@@ -43,6 +43,31 @@ jobs:
           echo "Updated PDF viewer dependency:"
           grep -R "android-pdf-viewer" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
 
+      - name: Fix missing launcher icon resources
+        run: |
+          MANIFEST=$(find extracted_project -path "*/app/src/main/AndroidManifest.xml" -print -quit)
+          if [ -z "$MANIFEST" ]; then
+            echo "AndroidManifest.xml not found"
+            exit 1
+          fi
+          APP_DIR=$(dirname "$(dirname "$MANIFEST")")
+          RES_DIR="$APP_DIR/res"
+          mkdir -p "$RES_DIR/drawable"
+          sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@drawable/ic_docreader"|g' "$MANIFEST"
+          sed -i '/android:roundIcon="@mipmap\/ic_launcher_round"/d' "$MANIFEST"
+          cat > "$RES_DIR/drawable/ic_docreader.xml" <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path android:fillColor="#1565C0" android:pathData="M0,0h48v48h-48z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M12,7h17l7,7v27h-24z"/>
+              <path android:fillColor="#1565C0" android:pathData="M28,7v8h8zM17,21h14v2h-14zM17,27h14v2h-14zM17,33h10v2h-10z"/>
+          </vector>
+          XML
+          echo "Launcher icon reference repaired in $MANIFEST"
+
       - name: Build Debug APK
         run: |
           cd extracted_project
