@@ -162,6 +162,111 @@ jobs:
           print(f"Configured Gradle memory in {props}")
           PY
 
+      - name: Modernize W*S interface
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          manifests = list(Path("extracted_project").rglob("AndroidManifest.xml"))
+          if not manifests:
+              raise SystemExit("AndroidManifest.xml not found")
+          app = manifests[0].parents[2]
+          main = app / "src" / "main"
+          res = main / "res"
+          ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns)
+          A = "{%s}" % ns
+
+          # Create a clean, modern document-card background and app header gradient.
+          drawable = res / "drawable"
+          drawable.mkdir(parents=True, exist_ok=True)
+          (drawable / "ws_document_card.xml").write_text("""<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFFFFFFF"/>
+              <corners android:radius="18dp"/>
+              <stroke android:width="1dp" android:color="#FFE5EAF2"/>
+              <padding android:left="12dp" android:top="10dp" android:right="12dp" android:bottom="10dp"/>
+          </shape>""")
+          (drawable / "ws_header_gradient.xml").write_text("""<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:startColor="#FF123B72" android:endColor="#FF2563EB" android:angle="0"/>
+              <corners android:bottomLeftRadius="22dp" android:bottomRightRadius="22dp"/>
+          </shape>""")
+          (drawable / "ws_app_background.xml").write_text("""<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#FFF5F7FB"/>
+          </shape>""")
+
+          # Refresh common theme colors without deleting any project-specific color names.
+          palette = {
+              "colorPrimary":"#123B72", "colorPrimaryDark":"#0B2850",
+              "colorAccent":"#2563EB", "colorPrimaryVariant":"#1D4ED8",
+              "primary":"#123B72", "primaryDark":"#0B2850", "accent":"#2563EB",
+              "background":"#F5F7FB", "surface":"#FFFFFF", "text":"#172033",
+              "textPrimary":"#172033", "textSecondary":"#64748B",
+              "gray":"#64748B", "grey":"#64748B"
+          }
+          for p in list((res / "values").glob("colors.xml")) + list((res / "values-night").glob("colors.xml")):
+              s = p.read_text()
+              for name, value in palette.items():
+                  s = re.sub(r'(<color\s+name="' + re.escape(name) + r'"[^>]*>)[^<]*(</color>)',
+                             lambda m: m.group(1) + value + m.group(2), s)
+              p.write_text(s)
+
+          # Preserve all existing view IDs and behavior; apply a consistent surface,
+          # readable typography, and card treatment to the current layouts.
+          for p in (res / "layout").glob("*.xml"):
+              try:
+                  tree = ET.parse(p)
+                  root = tree.getroot()
+              except Exception:
+                  continue
+              if p.name == "activity_main.xml":
+                  root.set(A + "background", "@drawable/ws_app_background")
+              if p.name == "item_document.xml":
+                  root.set(A + "background", "@drawable/ws_document_card")
+                  if root.tag.endswith(("LinearLayout", "RelativeLayout", "FrameLayout")):
+                      root.set(A + "padding", "12dp")
+              for node in root.iter():
+                  tag = node.tag.split("}")[-1]
+                  if tag == "TextView":
+                      node.set(A + "textColor", "#FF172033")
+                  elif tag in ("Button", "MaterialButton"):
+                      node.set(A + "backgroundTint", "#FF2563EB")
+                      node.set(A + "textColor", "#FFFFFFFF")
+              # Add a branded header only when the screen is a vertical LinearLayout.
+              # This is decorative and does not replace or rename existing controls.
+              if p.name == "activity_main.xml" and root.tag.endswith("LinearLayout") and root.get(A + "orientation", "vertical") == "vertical":
+                  header = ET.Element("LinearLayout", {
+                      A + "orientation":"vertical", A + "layout_width":"match_parent",
+                      A + "layout_height":"wrap_content", A + "background":"@drawable/ws_header_gradient",
+                      A + "paddingLeft":"22dp", A + "paddingTop":"22dp",
+                      A + "paddingRight":"22dp", A + "paddingBottom":"20dp"
+                  })
+                  brand = ET.SubElement(header, "TextView", {
+                      A + "layout_width":"wrap_content", A + "layout_height":"wrap_content",
+                      A + "text":"W*S", A + "textColor":"#FFFFFFFF",
+                      A + "textSize":"28sp", A + "fontFamily":"sans", A + "textStyle":"bold"
+                  })
+                  tagline = ET.SubElement(header, "TextView", {
+                      A + "layout_width":"wrap_content", A + "layout_height":"wrap_content",
+                      A + "text":"Your documents, all in one place",
+                      A + "textColor":"#FFEAF2FF", A + "textSize":"14sp",
+                      A + "layout_marginTop":"3dp"
+                  })
+                  root.insert(0, header)
+              tree.write(p, encoding="utf-8", xml_declaration=True)
+              print("Styled layout:", p.name)
+
+          # Modernize the app theme while retaining its existing parent/style names.
+          for p in (res / "values").glob("themes.xml"):
+              s = p.read_text()
+              for attr, value in (("colorPrimary", "#123B72"), ("colorPrimaryDark", "#0B2850"), ("colorAccent", "#2563EB")):
+                  s = re.sub(r'(<item\s+name="' + attr + r'"[^>]*>)[^<]*(</item>)',
+                             lambda m: m.group(1) + value + m.group(2), s)
+              p.write_text(s)
+          print("W*S visual refresh applied; existing IDs and click handlers preserved.")
+          PY
+
       - name: Build Debug APK
         run: |
           cd extracted_project
