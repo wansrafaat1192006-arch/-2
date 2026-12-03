@@ -39,9 +39,17 @@ jobs:
 
       - name: Replace unavailable PDF library
         run: |
-          find extracted_project -type f \( -name "*.gradle" -o -name "*.gradle.kts" \) -print0 | xargs -0 sed -i 's/com.github.barteksc:android-pdf-viewer:3.2.0-beta.1/com.github.mhiew:android-pdf-viewer:3.2.0-beta.3/g'
-          echo "Updated PDF viewer dependency:"
-          grep -R "android-pdf-viewer" extracted_project --include="*.gradle" --include="*.gradle.kts" || true
+          echo "Searching every project file for the old PDF viewer coordinate..."
+          grep -RIl --exclude-dir=.gradle --exclude-dir=build 'com.github.barteksc:android-pdf-viewer:3.2.0-beta.1' extracted_project | while IFS= read -r file; do
+            echo "Updating dependency in: $file"
+            sed -i 's|com.github.barteksc:android-pdf-viewer:3.2.0-beta.1|com.github.mhiew:android-pdf-viewer:3.2.0-beta.3|g' "$file"
+          done
+          echo "Dependency declarations after replacement:"
+          grep -R "android-pdf-viewer" extracted_project --exclude-dir=.gradle --exclude-dir=build || true
+          if grep -R "com.github.barteksc:android-pdf-viewer:3.2.0-beta.1" extracted_project --exclude-dir=.gradle --exclude-dir=build; then
+            echo "Old unavailable PDF dependency is still present."
+            exit 1
+          fi
 
       - name: Fix missing launcher icon resources
         run: |
