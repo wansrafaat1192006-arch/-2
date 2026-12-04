@@ -165,7 +165,7 @@ class MainActivity:ComponentActivity(){
  Column(Modifier.fillMaxWidth().background(CARD,RoundedCornerShape(20.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally){Icon(Icons.Default.FolderOpen,null,tint=PURPLE);Text(title,color=WHITE,fontWeight=FontWeight.Bold);Text(sub,color=MUTED,fontSize=12.sp)}
 }
 private fun kind(n:String,m:String)=when{n.endsWith(".doc")||n.endsWith(".docx")||m.contains("word")->"Word";n.endsWith(".xls")||n.endsWith(".xlsx")||m.contains("sheet")->"Excel";n.endsWith(".ppt")||n.endsWith(".pptx")||m.contains("presentation")->"PowerPoint";else->"ملف"}
-private fun pdfInfo(ctx:android.content.Context,u:Uri):Pair<Int,Bitmap?>=runCatching{
+private fun pdfInfo(ctx:android.content.Context,u:Uri):Pair<Int,Bitmap?> = runCatching{
  val fd=ctx.contentResolver.openFileDescriptor(u,"r")?:return 0 to null
  fd.use{p->PdfRenderer(p).use{r->if(r.pageCount==0)return 0 to null;r.pageCount to draw(r,0)}}
 }.getOrElse{0 to null}
