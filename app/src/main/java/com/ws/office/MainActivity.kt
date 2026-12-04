@@ -89,9 +89,9 @@ class MainActivity:ComponentActivity(){
  val creator=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){u->if(u!=null)runCatching{ctx.contentResolver.openOutputStream(u)?.bufferedWriter()?.use{it.write(text)};open(u)}}
  Scaffold(containerColor=BG,bottomBar={
   NavigationBar(containerColor=CARD){
-   NavigationBarItem(tab==0,{tab=0;doc=null},{Icon(Icons.Default.Home,null)},{Text("الرئيسية")})
-   NavigationBarItem(tab==1,{tab=1;doc=null},{Icon(Icons.Default.Folder,null)},{Text("مستنداتي")})
-   NavigationBarItem(tab==2,{tab=2;doc=null},{Icon(Icons.Default.Star,null)},{Text("المفضلة")})
+   NavigationBarItem(selected=tab==0,onClick={tab=0;doc=null},icon={Icon(Icons.Default.Home,null)},label={Text("الرئيسية")})
+   NavigationBarItem(selected=tab==1,onClick={tab=1;doc=null},icon={Icon(Icons.Default.Folder,null)},label={Text("مستنداتي")})
+   NavigationBarItem(selected=tab==2,onClick={tab=2;doc=null},icon={Icon(Icons.Default.Star,null)},label={Text("المفضلة")})
   }
  }){pad->
   if(doc!=null){
