@@ -1,4 +1,4 @@
-# Build W*S Office from the dedicated source branch
+# Build W*S Office from the dedicated source branch (compile retry)
 name: Build W*S Office APK
 on:
   push:
