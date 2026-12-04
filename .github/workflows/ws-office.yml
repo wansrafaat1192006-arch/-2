@@ -1,9 +1,8 @@
-# Trigger build for W*S Office APK
+# Build W*S Office from the dedicated source branch
 name: Build W*S Office APK
 on:
   push:
     branches: [ main ]
-    paths: [ .github/workflows/ws-office.yml ]
   workflow_dispatch:
 jobs:
   build:
